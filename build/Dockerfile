@@ -5,11 +5,15 @@ WORKDIR /go/src/github.com/open-cluster-management/multicloud-operators-subscrip
 COPY . .
 RUN make -f Makefile build
 
-WORKDIR /go/pkg/mod/helm.sh/helm/v3@v3.21.0
-# Fix CVE in github.com/moby/spdystream before building the helm binary
+WORKDIR /go/pkg/mod/helm.sh/helm/v3@v3.22.1
+# helm v3.22.1 pulls k8s v0.37.1, which selects spdystream v0.5.1.
+# The forced replace/download below is no longer needed; keep it commented
+# as the workaround reference if a future bump reintroduces v0.5.0.
+# RUN chmod -R u+w . && \
+#         go mod edit -replace github.com/moby/spdystream=github.com/moby/spdystream@v0.5.1 && \
+#         GONOSUMDB=* go mod download github.com/moby/spdystream@v0.5.1 && \
+#         CGO_ENABLED=1 make build
 RUN chmod -R u+w . && \
-        go mod edit -replace github.com/moby/spdystream=github.com/moby/spdystream@v0.5.1 && \
-        GONOSUMDB=* go mod download github.com/moby/spdystream@v0.5.1 && \
         CGO_ENABLED=1 make build
 
 WORKDIR /policy-generator
@@ -44,7 +48,7 @@ COPY --from=plugin-builder /go/src/github.com/open-cluster-management/multicloud
 # install the policy generator Kustomize plugin
 RUN mkdir -p $KUSTOMIZE_PLUGIN_HOME/policy.open-cluster-management.io/v1/policygenerator
 COPY --from=plugin-builder /policy-generator/PolicyGenerator $KUSTOMIZE_PLUGIN_HOME/policy.open-cluster-management.io/v1/policygenerator/PolicyGenerator
-COPY --from=plugin-builder /go/pkg/mod/helm.sh/helm/v3@v3.21.0/bin/helm /usr/local/bin/
+COPY --from=plugin-builder /go/pkg/mod/helm.sh/helm/v3@v3.22.1/bin/helm /usr/local/bin/
 
 COPY build/bin /usr/local/bin
 RUN  /usr/local/bin/user_setup
