@@ -106,7 +106,7 @@ spec:
                   restartPolicy: Never
                   containers:
                     - name: cleanup
-                      image: quay.io/stolostron/multicloud-integrations:latest
+                      image: '{{CONTROLLER_IMAGE}}'
                       imagePullPolicy: IfNotPresent
                       command:
                       - /usr/local/bin/gitopsaddon
@@ -150,7 +150,7 @@ spec:
                   serviceAccountName: gitops-addon
                   containers:
                     - name: gitops-addon
-                      image: quay.io/stolostron/multicloud-integrations:latest
+                      image: '{{CONTROLLER_IMAGE}}'
                       imagePullPolicy: IfNotPresent
                       securityContext:
                         readOnlyRootFilesystem: true
