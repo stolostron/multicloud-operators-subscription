@@ -45,15 +45,16 @@ spec:
                   server.
                 properties:
                   argoNamespace:
-                    description: ArgoNamespace is the namespace in which the Argo
-                      CD server is installed.
+                    description: |-
+                      ArgoNamespace is reserved for future use and is not consulted by the controller: the
+                      effective Argo CD namespace is always the GitOpsCluster CR's own namespace. Only
+                      honored for GitOpsCluster CRs that were already reconciled before this behavior
+                      existed, to avoid silently relocating an already-working ArgoCD instance.
                     type: string
                   cluster:
                     description: Not used and reserved for defining a managed cluster
                       name.
                     type: string
-                required:
-                - argoNamespace
                 type: object
               createBlankClusterSecrets:
                 description: Internally used.
@@ -93,6 +94,25 @@ spec:
                           the agent. Default is empty.
                         type: string
                     type: object
+                  argoCDCRManifestWork:
+                    description: |-
+                      ArgoCDCRManifestWork allows providing a custom ArgoCD CR to deploy to managed clusters via ManifestWork.
+                      When set, the controller wraps these manifests in a ManifestWork and delivers them to each managed cluster
+                      selected by the placement. The manifests must contain at least one ArgoCD CR (apiVersion: argoproj.io/v1beta1, kind: ArgoCD).
+                      When nil, the controller switches to auto-generates the default policy containing a default argocd CR as the object template
+                    properties:
+                      manifests:
+                        description: |-
+                          Manifests is the list of raw Kubernetes manifests to deploy via ManifestWork.
+                          Must contain at least one ArgoCD CR (apiVersion: argoproj.io/v1beta1, kind: ArgoCD).
+                        items:
+                          type: object
+                          x-kubernetes-preserve-unknown-fields: true
+                        minItems: 1
+                        type: array
+                    required:
+                    - manifests
+                    type: object
                   enabled:
                     default: false
                     description: |-
@@ -112,7 +132,8 @@ spec:
                       mode for operator installation regardless of OCP auto-detection. This acts as an override:
                       even if OCP detection fails or the cluster is non-OCP, the agent will attempt OLM installation.
                       The specified fields (channel, source, etc.) override the default subscription values.
-                      Note: the local-cluster (hub) path always skips operator installation and ignores olmSubscription.
+                      Note: local-cluster (the hub) is never an addon-install target at all, so olmSubscription
+                      (and this whole addon-install path) never applies to it.
                       Requires gitopsAddon.enabled to be true.
                     properties:
                       channel:
