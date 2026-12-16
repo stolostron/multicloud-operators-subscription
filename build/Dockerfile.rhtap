@@ -12,9 +12,11 @@ RUN git submodule update --init
 
 # Build the helm binary
 # VERSION is specified here because the builder sets it, but Helm also relies on it for versioning
-# --replace patches go.mod inside the submodule before vendoring to fix CVEs
-RUN VERSION="" ./build/build-binary.sh "external/helm" "CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime make build" \
-        --replace github.com/moby/spdystream=github.com/moby/spdystream@v0.5.1
+# --replace is no longer needed: Helm v3.22.1's k8s v0.37.1 selects spdystream v0.5.1.
+# Old command kept commented as the workaround reference:
+# RUN VERSION="" ./build/build-binary.sh "external/helm" "CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime make build" \
+#         --replace github.com/moby/spdystream=github.com/moby/spdystream@v0.5.1
+RUN VERSION="" ./build/build-binary.sh "external/helm" "CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime make build"
 
 # Build the policy generator plugin binary
 RUN ./build/build-binary.sh "/external/policy-generator-plugin" "CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime make build-binary"
